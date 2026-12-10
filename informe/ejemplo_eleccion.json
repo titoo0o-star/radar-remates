@@ -1,0 +1,38 @@
+{
+ "fecha_texto": "jueves 10 de diciembre de 2026",
+ "top": [
+  {"id": "sae:APT-0104-2025", "n": "Apartamento en Teusaquillo", "dir": "Carrera 14 # 59-77, apto 302 · Edificio González",
+   "por": "La mejor mezcla de ubicación y precio. Teusaquillo tiene demanda constante de estudiantes, profesionales y familias por las universidades y por estar cerca de Chapinero. Son 123 m² en estrato 4 a $2,3 M/m² en una zona que se vende a más de $6 M/m². El edificio tiene 44 años: cuenta con una remodelación completa (cocina, baños, redes). En el mismo edificio salen los aptos 301 y 402 (17 y 29 de diciembre): si se pierde uno, hay segunda oportunidad."},
+  {"id": "sae:UNI-0066-2025", "n": "Dúplex con 2 garajes en El Poblado", "dir": "Carrera 39 # 5D-02, apto 503 · Conjunto Ceiba de Castilla, barrio La Florida",
+   "por": "El más limpio para un inversor: desocupado (se entra a remodelar de una), en El Poblado, con 2 garajes y depósito. Es un dúplex de 4 alcobas en un conjunto cerrado, con 165 anuncios comparables, así que la referencia de precio es muy sólida. La entrada es alta y la subasta es en 5 días: hay que moverse ya con la consignación."},
+  {"id": "sae:APT-2915-2025", "n": "Apartamento en Mónaco (Calle 118)", "dir": "Calle 118 # 50A-31, apto 205 · Edificio Alejandra",
+   "por": "Ubicación premium del norte de Bogotá (estrato 5, cerca de la Autopista y la 116) y desocupado. El margen es menor que el de otros (27% neto), pero es de los que se venden rápido: 103 m² con 3 alcobas es el tamaño que más busca una familia en esa zona."},
+  {"id": "sae:APT-0685-2025", "n": "Apartamento pequeño en Trinidad", "dir": "Carrera 65F # 24-29, primer piso · Edificio Areiza",
+   "alerta": "Verificar área y estado: el precio es menos del 30% del mercado",
+   "por": "Con poca plata, es el de mayor margen. Edificio de 2004 (relativamente nuevo), estrato 3, cerca de la Avenida Guayabal y de la 65. Es un primer piso de 40 m²: se remodela rápido y es fácil de vender o arrendar. El precio es tan bajo que hay que confirmar en la ficha que el área y el estado sean los publicados."},
+  {"id": "bancolombia:72101302", "n": "Local en La Strada, El Poblado", "dir": "Mall La Strada, Avenida El Poblado",
+   "por": "Es venta directa en la zona comercial más valorizada de Medellín (estrato 4, 171 comparables del barrio), y se negocia sin subasta. 204 m² con mezanine y divisiones. Antes de ofertar conviene ir al mall un día de semana y ver cuántos locales están vacíos: de eso depende cuánto tarda en arrendarse o venderse. El local de 123 m² del mismo mall también está en venta, pero queda en segundo piso."},
+  {"id": "sae:LOC-0560-2025", "n": "Local en Unicentro Cali, primer piso", "dir": "Unicentro Cali, pasillo 5, primer piso",
+   "por": "El mejor centro comercial de Cali, en primer piso, con fachada en vidrio y desocupado. Son 61 m² con mezanine. El margen neto es moderado (27%), pero el riesgo es bajo: un local así se arrienda rápido y eso permite esperar a venderlo bien."},
+  {"id": "cisa:2249", "n": "Apartamento en el norte de Cali", "dir": "Avenida 3 Norte # 54N-55, apto 401 · Edificio Briker",
+   "por": "140 m² a $1,9 M/m² en el norte de Cali (Avenida 3 Norte, cerca de La Flora y Chipichape), una zona de clase media alta con buena demanda. Es puja electrónica de CISA (inmueble de la DIAN). Hay que confirmar la ocupación: CISA no la publica en la ficha."},
+  {"id": "sae:UNI-1123-2026", "n": "Apartamento en Bocagrande, Cartagena", "dir": "Calle 5 # 12-13, apto 3A · Edificio La Santamaría, con parqueadero y depósito",
+   "por": "Bocagrande es la zona que más se valoriza de Cartagena, con demanda de turismo y de compradores de otras ciudades. Está desocupado y trae parqueadero y depósito. El margen neto es moderado (28%), pero se puede arrendar por días mientras se vende. El edificio es de 1987: hay que revisar la fachada y el estado por el salitre."},
+  {"id": "sae:APT-1568-2025", "n": "Apartamento en El Salitre/Normandía", "dir": "Calle 56 # 85I-06, interior 6, apto 203 · Torres del Diamante",
+   "por": "Buena zona de clase media en Engativá, cerca de El Salitre y de la Avenida Boyacá, con mucha demanda de familias. Está a $3,1 M/m² frente a $8,1 M/m². Está ocupado (arrendado): eso da renta mientras se gestiona la entrega, pero la venta depende de esa entrega. La referencia tiene solo 7 comparables."},
+  {"id": "sae:UNI-0864-2026", "n": "Penthouse dúplex en El Poblado", "dir": "Carrera 34 # 1 Sur-150, apto 1002 · Altos del Parral",
+   "por": "Es para un bolsillo grande: 734 m² con 159 m² de terraza, estrato 6, desocupado, a $2,8 M/m² frente a $6,9 M/m². El riesgo es de liquidez, porque los penthouses de más de $3.000 M tienen pocos compradores y pueden tardar en venderse. Se puede compensar dividiendo o arrendando mientras sale."}
+ ],
+ "descartados": [
+  {"n": "Local en Chicó Reservado, Bogotá (Davivienda, $1.100 M)", "por": "la ficha dice que el edificio tiene fallas estructurales. Ayer estaba en el top 5.", "url": "https://bienesalalcancedetodos.davivienda.com/inmuebles-comerciales/locales-ad-081"},
+  {"n": "Apartamentos en San Victorino y La Favorita, Bogotá (SAE, $75–87 M)", "por": "margen altísimo en papel, pero son zonas difíciles para revender, y además están ocupados."},
+  {"n": "Apartamento en el centro de Medellín, Calle 57 # 50-69 (CISA, $147 M)", "por": "la zona alrededor de Prado y Villanueva se vende lento y con mucho descuento."},
+  {"n": "Local en el CC Parayas, Álamos, Bogotá (CISA, $438 M)", "por": "solo 6 comparables, ocupado y en un centro comercial de barrio: el margen probablemente está inflado."},
+  {"n": "Apartamento en Cartagena por $61 M (Rama Judicial)", "por": "la subasta es hoy y no alcanza el tiempo para estudiar los títulos."}
+ ],
+ "notas": [
+  "<b>Cómo los elijo:</b> como inversor, primero miro la ubicación (estrato, zona, si se revende rápido), después el estado (antigüedad del edificio, piso, alertas escondidas en la ficha como fallas estructurales, sótano o invasión) y la ocupación, y al final el margen. Un margen grande en una mala zona o en un edificio con problemas no sirve.",
+  "<b>Antes de ofertar:</b> mira la fachada en Street View (está el enlace en cada uno), pide el certificado de tradición, revisa el reglamento de propiedad horizontal y, si puedes, visita el inmueble. Los márgenes son estimados frente a anuncios, no frente a ventas reales.",
+  "<a href=\"https://titoo0o-star.github.io/radar-remates/\">Abrir el radar completo con mapa y tabla</a>"
+ ]
+}

@@ -1,5 +1,5 @@
-<title>Top 5 Remates</title>
-<meta name="claude:search" content="Informe diario con los cinco inmuebles en remate o venta directa con mejor oportunidad para comprar, remodelar y revender. Cada inmueble muestra su precio por metro cuadrado frente al mercado de la zona, el margen estimado, la modalidad y la fecha de subasta, con un comentario y el enlace a la ficha. Se parece a una página de mercados de un periódico financiero.">
+<title>Top 10 Remates</title>
+<meta name="claude:search" content="Informe diario con los diez inmuebles en remate o venta directa con mejor oportunidad para comprar, remodelar y revender. Cada inmueble muestra su precio por metro cuadrado frente al mercado de la zona, el margen estimado, la modalidad y la fecha de subasta, con un comentario y el enlace a la ficha. Se parece a una página de mercados de un periódico financiero.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@700;800&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
@@ -48,7 +48,12 @@ h2{font:800 26px/1.1 "Sofia Sans Condensed",sans-serif;letter-spacing:-.01em;mar
 .tag{font-size:13px;padding:2px 9px;border-radius:12px;background:var(--chip)}
 .tag.warn{background:transparent;border:1px solid var(--acc);color:var(--acc)}
 .why{margin:0 0 8px;max-width:70ch}
+.pc{margin:0 0 6px;font-size:15px;max-width:70ch}
+.links{display:flex;flex-wrap:wrap;gap:6px 18px;margin:10px 0 0}
 a{color:var(--acc);font-weight:600}
+.out{border-top:2px solid var(--ink);padding:18px 0 14px}
+.out h2{margin-bottom:8px}
+.desc{padding:8px 0;border-top:1px solid var(--line);font-size:15px}
 .notes{border-top:2px solid var(--ink);padding-top:16px;color:var(--soft);font-size:15px}
 .notes p{margin:0 0 10px;max-width:75ch}
 @media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) 52px}.row .lab{grid-column:1/-1}.card{grid-template-columns:40px minmax(0,1fr)}.n{font-size:40px}.stats{gap:18px}}
@@ -57,7 +62,7 @@ a{color:var(--acc);font-weight:600}
 <div class="band"><div class="wrap">
   <div class="top">
     <div>
-      <h1 id="titulo">Top 5 del radar</h1>
+      <h1 id="titulo">Top 10 del radar</h1>
       <p class="lede" id="lede"></p>
     </div>
     <div class="stats" id="stats"></div>
@@ -71,40 +76,336 @@ a{color:var(--acc);font-weight:600}
 
   <section class="cards" id="cards"></section>
 
+  <section class="out" id="out"></section>
+
   <section class="notes" id="notes"></section>
 </div></div>
 
 <script>
 {
-const INFORME = {
-  fecha: "2026-12-09",
-  fechaTexto: "miércoles 9 de diciembre de 2026",
-  datos: "7 de diciembre",
-  total: 262,
-  validos: 250,
-  top: [
-    {n:"Apartamento en Chapinero/Teusaquillo", ciudad:"Bogotá", fuente:"SAE", modalidad:"Subasta", fecha:"17 dic", dir:"Carrera 14 # 59-77, apto 302 · Edificio González", area:123, precio:283531000, pm2:2305130, mercado:6141732, margen:0.62, neto:0.46, comp:23, ocup:"Ocupación sin dato", nuevo:false, alerta:null,
-     por:"Buen tamaño para remodelar, en una zona de demanda constante y con entrada razonable. El apto 402 del mismo edificio sale igual el 29 de diciembre, así que si se pierde el primero hay segunda oportunidad.",
-     url:"https://activosporcolombia.com/es/inmueble/524/apartamento-en-venta-bogota-dc-bogota-d-c"},
-    {n:"Apartamento con 2 garajes en El Poblado", ciudad:"Medellín", fuente:"SAE", modalidad:"Subasta", fecha:"15 dic", dir:"Carrera 39 # 5D-02, apto 503 · garajes y depósito", area:306, precio:922681000, pm2:3018553, mercado:7457627, margen:0.60, neto:0.43, comp:165, ocup:"Desocupado", nuevo:false, alerta:null,
-     por:"El más limpio de la lista: desocupado, sin alertas y con una referencia de mercado muy sólida (165 anuncios). La entrada es alta.",
-     url:"https://activosporcolombia.com/es/unidad-inmobiliaria/68/apartamento-con-garaje-y-deposito-en-venta-medellin-antioquia"},
-    {n:"Local en La Strada, El Poblado", ciudad:"Medellín", fuente:"Bancolombia", modalidad:"Venta directa", fecha:null, dir:"Centro comercial La Strada", area:123, precio:667515546, pm2:5426956, mercado:14545454, margen:0.63, neto:0.46, comp:171, ocup:"Ocupación sin dato", nuevo:false, alerta:null,
-     por:"Venta directa: se puede negociar ya, sin subasta, y la comparación es contra 171 anuncios del mismo barrio. Si tiene arrendatario, sirve como renta mientras se vende.",
-     url:"https://inmobiliariotu360.bancolombia.com/local-en-venta-en-medellin-el-poblado-tu360inmobiliario-lts288-7/p"},
-    {n:"Apartamento en Trinidad", ciudad:"Medellín", fuente:"SAE", modalidad:"Venta directa", fecha:null, dir:"Carrera 65F # 24-29, primer piso · Edificio Areiza", area:40, precio:101266768, pm2:2514071, mercado:8855556, margen:0.72, neto:0.56, comp:14, ocup:"Ocupación sin dato", nuevo:false, alerta:"Verificar área y estado: el precio es menos del 30% del mercado",
-     por:"El mayor margen neto del top con muy poca plata. Es un primer piso pequeño en venta directa, fácil de remodelar.",
-     url:"https://activosporcolombia.com/es/inmueble/3886/apartamento-en-venta-medellin-antioquia"},
-    {n:"Local en Chicó Reservado", ciudad:"Bogotá", fuente:"Davivienda", modalidad:"Venta directa", fecha:null, dir:"Carrera 11 # 96-50", area:248, precio:1100000000, pm2:4435484, mercado:11785291, margen:0.62, neto:0.46, comp:16, ocup:"Ocupación sin dato", nuevo:false, alerta:"Confirmar si es sótano o piso alto",
-     por:"Zona muy buena para locales y en venta directa. Si es sótano o piso alto, eso explicaría el descuento.",
-     url:"https://bienesalalcancedetodos.davivienda.com/inmuebles-comerciales/locales-ad-081"}
-  ],
-  notas: [
-    "<b>Fuera del top:</b> un apartamento de 42 m² en Cartagena por $61 millones (Rama Judicial) va a subasta mañana, 10 de diciembre. No da tiempo de hacer el estudio de títulos. Otro de 45 m² en el centro de Bogotá (Calle 14A # 15-35) tiene margen neto de 63%, pero está ocupado y la zona probablemente vale menos que la mediana de la referencia.",
-    "<b>Cómo los elijo:</b> parto del margen neto (después de impuestos, escritura, remodelación, tenencia y comisión de venta). Castigo los que están ocupados, los que tienen ubicación o mercado poco precisos y los que tienen alertas. Descarto precios casi regalados, que suelen ser errores, locales de más de 3.000 m² y subastas vencidas o demasiado cercanas.",
-    "Los márgenes son estimados frente a anuncios, no frente a ventas reales. Antes de ofertar, revisa el certificado de tradición y visita el inmueble. <a href=\"https://titoo0o-star.github.io/radar-remates/\">Abrir el radar completo</a>"
-  ]
-};
+const INFORME = /*DATOS*/{
+ "fecha": "2026-12-10",
+ "fechaTexto": "jueves 10 de diciembre de 2026",
+ "datos": "8 de diciembre",
+ "total": 262,
+ "validos": 234,
+ "top": [
+  {
+   "n": "Apartamento en Teusaquillo",
+   "ciudad": "Bogotá",
+   "fuente": "SAE",
+   "modalidad": "Subasta",
+   "fecha": "17 dic",
+   "dir": "Carrera 14 # 59-77, apto 302 · Edificio González",
+   "area": 123.0,
+   "precio": 283531000,
+   "pm2": 2305130,
+   "mercado": 6141732,
+   "margen": 0.6247,
+   "neto": 0.4598,
+   "comp": 23,
+   "ocup": "Ocupación sin dato",
+   "nuevo": false,
+   "alerta": null,
+   "por": "La mejor mezcla de ubicación y precio. Teusaquillo tiene demanda constante de estudiantes, profesionales y familias por las universidades y por estar cerca de Chapinero. Son 123 m² en estrato 4 a $2,3 M/m² en una zona que se vende a más de $6 M/m². El edificio tiene 44 años: cuenta con una remodelación completa (cocina, baños, redes). En el mismo edificio salen los aptos 301 y 402 (17 y 29 de diciembre): si se pierde uno, hay segunda oportunidad.",
+   "estrato": 4,
+   "anio": 1982,
+   "piso": 4,
+   "favor": [
+    "arrendado (renta mientras se vende)"
+   ],
+   "contra": [],
+   "url": "https://activosporcolombia.com/es/inmueble/524/apartamento-en-venta-bogota-dc-bogota-d-c",
+   "sv": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=4.64699724,-74.06528998",
+   "mapa": "https://www.google.com/maps/search/?api=1&query=4.64699724,-74.06528998"
+  },
+  {
+   "n": "Dúplex con 2 garajes en El Poblado",
+   "ciudad": "Medellín",
+   "fuente": "SAE",
+   "modalidad": "Subasta",
+   "fecha": "15 dic",
+   "dir": "Carrera 39 # 5D-02, apto 503 · Conjunto Ceiba de Castilla, barrio La Florida",
+   "area": 305.67,
+   "precio": 922681000,
+   "pm2": 3018553,
+   "mercado": 7457627,
+   "margen": 0.5952,
+   "neto": 0.4272,
+   "comp": 165,
+   "ocup": "Desocupado",
+   "nuevo": false,
+   "alerta": null,
+   "por": "El más limpio para un inversor: desocupado (se entra a remodelar de una), en El Poblado, con 2 garajes y depósito. Es un dúplex de 4 alcobas en un conjunto cerrado, con 165 anuncios comparables, así que la referencia de precio es muy sólida. La entrada es alta y la subasta es en 5 días: hay que moverse ya con la consignación.",
+   "estrato": null,
+   "anio": null,
+   "piso": 5,
+   "favor": [],
+   "contra": [],
+   "url": "https://activosporcolombia.com/es/unidad-inmobiliaria/68/apartamento-con-garaje-y-deposito-en-venta-medellin-antioquia",
+   "sv": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=6.2060521,-75.56866998",
+   "mapa": "https://www.google.com/maps/search/?api=1&query=6.2060521,-75.56866998"
+  },
+  {
+   "n": "Apartamento en Mónaco (Calle 118)",
+   "ciudad": "Bogotá",
+   "fuente": "SAE",
+   "modalidad": "Subasta",
+   "fecha": "17 dic",
+   "dir": "Calle 118 # 50A-31, apto 205 · Edificio Alejandra",
+   "area": 103.55,
+   "precio": 399041000,
+   "pm2": 3853607,
+   "mercado": 7083333,
+   "margen": 0.456,
+   "neto": 0.273,
+   "comp": 61,
+   "ocup": "Desocupado",
+   "nuevo": true,
+   "alerta": null,
+   "por": "Ubicación premium del norte de Bogotá (estrato 5, cerca de la Autopista y la 116) y desocupado. El margen es menor que el de otros (27% neto), pero es de los que se venden rápido: 103 m² con 3 alcobas es el tamaño que más busca una familia en esa zona.",
+   "estrato": 5,
+   "anio": 1982,
+   "piso": 2,
+   "favor": [
+    "estrato 5"
+   ],
+   "contra": [],
+   "url": "https://activosporcolombia.com/es/inmueble/21758/apartamento-en-venta-bogota",
+   "sv": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=4.7007399,-74.06032496",
+   "mapa": "https://www.google.com/maps/search/?api=1&query=4.7007399,-74.06032496"
+  },
+  {
+   "n": "Apartamento pequeño en Trinidad",
+   "ciudad": "Medellín",
+   "fuente": "SAE",
+   "modalidad": "Venta directa",
+   "fecha": null,
+   "dir": "Carrera 65F # 24-29, primer piso · Edificio Areiza",
+   "area": 40.28,
+   "precio": 101266768,
+   "pm2": 2514071,
+   "mercado": 8855556,
+   "margen": 0.7161,
+   "neto": 0.561,
+   "comp": 14,
+   "ocup": "Ocupación sin dato",
+   "nuevo": true,
+   "alerta": "Verificar área y estado: el precio es menos del 30% del mercado",
+   "por": "Con poca plata, es el de mayor margen. Edificio de 2004 (relativamente nuevo), estrato 3, cerca de la Avenida Guayabal y de la 65. Es un primer piso de 40 m²: se remodela rápido y es fácil de vender o arrendar. El precio es tan bajo que hay que confirmar en la ficha que el área y el estado sean los publicados.",
+   "estrato": 3,
+   "anio": 2004,
+   "piso": 1,
+   "favor": [],
+   "contra": [
+    "precio menor al 30% del mercado: verificar en el portal"
+   ],
+   "url": "https://activosporcolombia.com/es/inmueble/3886/apartamento-en-venta-medellin-antioquia",
+   "sv": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=6.22491515,-75.58630391",
+   "mapa": "https://www.google.com/maps/search/?api=1&query=6.22491515,-75.58630391"
+  },
+  {
+   "n": "Local en La Strada, El Poblado",
+   "ciudad": "Medellín",
+   "fuente": "Bancolombia",
+   "modalidad": "Venta directa",
+   "fecha": null,
+   "dir": "Mall La Strada, Avenida El Poblado",
+   "area": 204.0,
+   "precio": 1111964454,
+   "pm2": 5450806,
+   "mercado": 14545454,
+   "margen": 0.6253,
+   "neto": 0.4604,
+   "comp": 171,
+   "ocup": "Ocupación sin dato",
+   "nuevo": true,
+   "alerta": null,
+   "por": "Es venta directa en la zona comercial más valorizada de Medellín (estrato 4, 171 comparables del barrio), y se negocia sin subasta. 204 m² con mezanine y divisiones. Antes de ofertar conviene ir al mall un día de semana y ver cuántos locales están vacíos: de eso depende cuánto tarda en arrendarse o venderse. El local de 123 m² del mismo mall también está en venta, pero queda en segundo piso.",
+   "estrato": 4,
+   "anio": null,
+   "piso": null,
+   "favor": [
+    "zona de las más valorizadas de la ciudad"
+   ],
+   "contra": [],
+   "url": "https://inmobiliariotu360.bancolombia.com/local-en-venta-en-medellin-el-poblado-tu360inmobiliario-lke043-7/p",
+   "sv": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=6.2018626,-75.571964",
+   "mapa": "https://www.google.com/maps/search/?api=1&query=6.2018626,-75.571964"
+  },
+  {
+   "n": "Local en Unicentro Cali, primer piso",
+   "ciudad": "Cali",
+   "fuente": "SAE",
+   "modalidad": "Venta directa",
+   "fecha": null,
+   "dir": "Unicentro Cali, pasillo 5, primer piso",
+   "area": 61.33,
+   "precio": 852429473,
+   "pm2": 13899062,
+   "mercado": 25457466,
+   "margen": 0.454,
+   "neto": 0.2709,
+   "comp": 19,
+   "ocup": "Desocupado",
+   "nuevo": true,
+   "alerta": null,
+   "por": "El mejor centro comercial de Cali, en primer piso, con fachada en vidrio y desocupado. Son 61 m² con mezanine. El margen neto es moderado (27%), pero el riesgo es bajo: un local así se arrienda rápido y eso permite esperar a venderlo bien.",
+   "estrato": null,
+   "anio": 2003,
+   "piso": null,
+   "favor": [
+    "zona de las más valorizadas de la ciudad"
+   ],
+   "contra": [],
+   "url": "https://activosporcolombia.com/es/inmueble/6839/local-comercial-en-venta-cali-valle-del-cauca",
+   "sv": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=3.373406,-76.539667",
+   "mapa": "https://www.google.com/maps/search/?api=1&query=3.373406,-76.539667"
+  },
+  {
+   "n": "Apartamento en el norte de Cali",
+   "ciudad": "Cali",
+   "fuente": "CISA",
+   "modalidad": "Puja electrónica",
+   "fecha": null,
+   "dir": "Avenida 3 Norte # 54N-55, apto 401 · Edificio Briker",
+   "area": 140.7,
+   "precio": 274365000,
+   "pm2": 1950000,
+   "mercado": 4125000,
+   "margen": 0.5273,
+   "neto": 0.3519,
+   "comp": 11,
+   "ocup": "Ocupación sin dato",
+   "nuevo": true,
+   "alerta": null,
+   "por": "140 m² a $1,9 M/m² en el norte de Cali (Avenida 3 Norte, cerca de La Flora y Chipichape), una zona de clase media alta con buena demanda. Es puja electrónica de CISA (inmueble de la DIAN). Hay que confirmar la ocupación: CISA no la publica en la ficha.",
+   "estrato": null,
+   "anio": null,
+   "piso": null,
+   "favor": [],
+   "contra": [],
+   "url": "https://inmuebles.cisa.gov.co/PortalComercializacion/#/landing?codigo=2249",
+   "sv": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=3.485493,-76.512885",
+   "mapa": "https://www.google.com/maps/search/?api=1&query=3.485493,-76.512885"
+  },
+  {
+   "n": "Apartamento en Bocagrande, Cartagena",
+   "ciudad": "Cartagena",
+   "fuente": "SAE",
+   "modalidad": "Subasta",
+   "fecha": "29 dic",
+   "dir": "Calle 5 # 12-13, apto 3A · Edificio La Santamaría, con parqueadero y depósito",
+   "area": 134.0,
+   "precio": 604225224,
+   "pm2": 4509143,
+   "mercado": 8346538,
+   "margen": 0.4598,
+   "neto": 0.2772,
+   "comp": 121,
+   "ocup": "Desocupado",
+   "nuevo": true,
+   "alerta": null,
+   "por": "Bocagrande es la zona que más se valoriza de Cartagena, con demanda de turismo y de compradores de otras ciudades. Está desocupado y trae parqueadero y depósito. El margen neto es moderado (28%), pero se puede arrendar por días mientras se vende. El edificio es de 1987: hay que revisar la fachada y el estado por el salitre.",
+   "estrato": null,
+   "anio": 1987,
+   "piso": null,
+   "favor": [
+    "zona de las más valorizadas de la ciudad"
+   ],
+   "contra": [],
+   "url": "https://activosporcolombia.com/es/unidad-inmobiliaria/1123/apartamento-con-garaje-y-deposito-en-venta-cartagena-de-indias-bolivar",
+   "sv": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=10.3943559,-75.551655",
+   "mapa": "https://www.google.com/maps/search/?api=1&query=10.3943559,-75.551655"
+  },
+  {
+   "n": "Apartamento en El Salitre/Normandía",
+   "ciudad": "Bogotá",
+   "fuente": "SAE",
+   "modalidad": "Subasta",
+   "fecha": "29 dic",
+   "dir": "Calle 56 # 85I-06, interior 6, apto 203 · Torres del Diamante",
+   "area": 56.7,
+   "precio": 175933779,
+   "pm2": 3102889,
+   "mercado": 8142857,
+   "margen": 0.6189,
+   "neto": 0.4534,
+   "comp": 7,
+   "ocup": "Ocupado",
+   "nuevo": true,
+   "alerta": null,
+   "por": "Buena zona de clase media en Engativá, cerca de El Salitre y de la Avenida Boyacá, con mucha demanda de familias. Está a $3,1 M/m² frente a $8,1 M/m². Está ocupado (arrendado): eso da renta mientras se gestiona la entrega, pero la venta depende de esa entrega. La referencia tiene solo 7 comparables.",
+   "estrato": null,
+   "anio": null,
+   "piso": 2,
+   "favor": [
+    "arrendado (renta mientras se vende)"
+   ],
+   "contra": [],
+   "url": "https://activosporcolombia.com/es/inmueble/10679/apartamento-en-venta-bogota-dc",
+   "sv": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=4.68192106,-74.11361199",
+   "mapa": "https://www.google.com/maps/search/?api=1&query=4.68192106,-74.11361199"
+  },
+  {
+   "n": "Penthouse dúplex en El Poblado",
+   "ciudad": "Medellín",
+   "fuente": "SAE",
+   "modalidad": "Subasta",
+   "fecha": "29 dic",
+   "dir": "Carrera 34 # 1 Sur-150, apto 1002 · Altos del Parral",
+   "area": 733.62,
+   "precio": 2071154962,
+   "pm2": 2823199,
+   "mercado": 6909091,
+   "margen": 0.5914,
+   "neto": 0.4229,
+   "comp": 76,
+   "ocup": "Desocupado",
+   "nuevo": true,
+   "alerta": null,
+   "por": "Es para un bolsillo grande: 734 m² con 159 m² de terraza, estrato 6, desocupado, a $2,8 M/m² frente a $6,9 M/m². El riesgo es de liquidez, porque los penthouses de más de $3.000 M tienen pocos compradores y pueden tardar en venderse. Se puede compensar dividiendo o arrendando mientras sale.",
+   "estrato": 6,
+   "anio": null,
+   "piso": null,
+   "favor": [
+    "estrato 6"
+   ],
+   "contra": [],
+   "url": "https://activosporcolombia.com/es/unidad-inmobiliaria/864/apartamento-con-garajes-en-venta-medellin-antioquia",
+   "sv": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=6.2482172,-75.5800345",
+   "mapa": "https://www.google.com/maps/search/?api=1&query=6.2482172,-75.5800345"
+  }
+ ],
+ "descartados": [
+  {
+   "n": "Local en Chicó Reservado, Bogotá (Davivienda, $1.100 M)",
+   "por": "la ficha dice que el edificio tiene fallas estructurales. Ayer estaba en el top 5.",
+   "url": "https://bienesalalcancedetodos.davivienda.com/inmuebles-comerciales/locales-ad-081"
+  },
+  {
+   "n": "Apartamentos en San Victorino y La Favorita, Bogotá (SAE, $75–87 M)",
+   "por": "margen altísimo en papel, pero son zonas difíciles para revender, y además están ocupados."
+  },
+  {
+   "n": "Apartamento en el centro de Medellín, Calle 57 # 50-69 (CISA, $147 M)",
+   "por": "la zona alrededor de Prado y Villanueva se vende lento y con mucho descuento."
+  },
+  {
+   "n": "Local en el CC Parayas, Álamos, Bogotá (CISA, $438 M)",
+   "por": "solo 6 comparables, ocupado y en un centro comercial de barrio: el margen probablemente está inflado."
+  },
+  {
+   "n": "Apartamento en Cartagena por $61 M (Rama Judicial)",
+   "por": "la subasta es hoy y no alcanza el tiempo para estudiar los títulos."
+  }
+ ],
+ "notas": [
+  "<b>Cómo los elijo:<\/b> como inversor, primero miro la ubicación (estrato, zona, si se revende rápido), después el estado (antigüedad del edificio, piso, alertas escondidas en la ficha como fallas estructurales, sótano o invasión) y la ocupación, y al final el margen. Un margen grande en una mala zona o en un edificio con problemas no sirve.",
+  "<b>Antes de ofertar:<\/b> mira la fachada en Street View (está el enlace en cada uno), pide el certificado de tradición, revisa el reglamento de propiedad horizontal y, si puedes, visita el inmueble. Los márgenes son estimados frente a anuncios, no frente a ventas reales.",
+  "<a href=\"https://titoo0o-star.github.io/radar-remates/\">Abrir el radar completo con mapa y tabla<\/a>"
+ ]
+}/*FIN*/;
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const pesos = v => "$" + Math.round(v).toLocaleString("es-CO");
@@ -121,7 +422,7 @@ document.getElementById("stats").innerHTML = [
 ].map(([b,s]) => `<div class="stat"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join("");
 
 const prom = INFORME.top.reduce((a,t)=>a+t.margen,0)/INFORME.top.length;
-document.getElementById("chart-h").textContent = `Los cinco se compran, en promedio, al ${Math.round((1-prom)*100)}% del precio por m² de su zona`;
+document.getElementById("chart-h").textContent = `Los diez se compran, en promedio, al ${Math.round((1-prom)*100)}% del precio por m² de su zona`;
 const maxV = Math.max(...INFORME.top.map(t=>t.mercado)) * 1.12;
 document.getElementById("chart").innerHTML = INFORME.top.map((t,i) => {
   const a = t.pm2/maxV*100, b = t.mercado/maxV*100;
@@ -154,14 +455,20 @@ document.getElementById("cards").innerHTML = INFORME.top.map((t,i) => `
         <span class="tag">${esc(t.modalidad)}${t.fecha ? " · " + esc(t.fecha) : ""}</span>
         <span class="tag">${esc(t.ocup)}</span>
         <span class="tag">${esc(t.comp)} comparables</span>
+        ${t.estrato ? `<span class="tag">Estrato ${esc(t.estrato)}</span>` : ""}
+        ${t.anio ? `<span class="tag">Edificio de ${new Date().getFullYear() - t.anio} años</span>` : ""}
+        ${t.piso != null ? `<span class="tag">${t.piso < 1 ? "Sótano" : "Piso " + esc(t.piso)}</span>` : ""}
         ${t.nuevo ? '<span class="tag">Nuevo</span>' : ""}
         ${t.alerta ? `<span class="tag warn">${esc(t.alerta)}</span>` : ""}
       </div>
       <p class="why">${esc(t.por)}</p>
-      <a href="${esc(t.url)}">Ver ficha en el portal</a>
+      ${t.favor && t.favor.length ? `<p class="pc"><b>A favor:</b> ${t.favor.map(esc).join(" · ")}</p>` : ""}
+      ${t.contra && t.contra.length ? `<p class="pc"><b>Ojo:</b> ${t.contra.map(esc).join(" · ")}</p>` : ""}
+      <p class="links"><a href="${esc(t.url)}">Ficha en el portal</a>${t.sv ? ` <a href="${esc(t.sv)}">Ver fachada (Street View)</a> <a href="${esc(t.mapa)}">Ver en Google Maps</a>` : ""}</p>
     </div>
   </article>`).join("");
 
+document.getElementById("out").innerHTML = INFORME.descartados && INFORME.descartados.length ? `<h2>Se veían bien, pero los descarté</h2>${INFORME.descartados.map(d => `<div class="desc"><b>${esc(d.n)}</b> · ${esc(d.por)}${d.url ? ` <a href="${esc(d.url)}">ficha</a>` : ""}</div>`).join("")}` : "";
 document.getElementById("notes").innerHTML = INFORME.notas.map(n => `<p>${n}</p>`).join("");
 }
 </script>

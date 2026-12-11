@@ -99,4 +99,10 @@ def scrape(http, cfg, limite: int | None = None) -> list[dict]:
     sin_precio = sum(1 for r in filas if not r["precio_compra"])
     log.info("El Martillo: %d lotes revisados, %d inmuebles en alcance (%d sin precio publicado)",
              n, len(filas), sin_precio)
-    return [r for r in filas if r["precio_compra"]]
+    # Sin precio publicado (base por anunciar) entran como pistas, como en la SAE
+    for r in filas:
+        if not r["precio_compra"]:
+            r["sin_precio"] = True
+            r["nota"] = ((r.get("nota") or "") + " El Martillo aún no publica la base de este lote: "
+                         "consultar en el portal (requiere registro).").strip()
+    return filas

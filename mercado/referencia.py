@@ -118,7 +118,7 @@ def aplicar(filas: list[dict], mercado: dict | None, cfg: dict, anuncios: list[d
     indice = IndiceRadio(anuncios) if anuncios and radio else None
     for r in filas:
         r.update(precio_m2_mercado=None, margen_pct=None, margen_neto_pct=None,
-                 comparables_n=0, mercado_nivel=None, revisar=[])
+                 comparables_n=0, mercado_nivel=None, revisar=[], valor_mercado=None)
         if not mercado or not r.get("ciudad"):
             continue
         med, n, nivel = referencia(mercado, r, min_n, indice, radio)
@@ -127,8 +127,35 @@ def aplicar(filas: list[dict], mercado: dict | None, cfg: dict, anuncios: list[d
             continue
         r["precio_m2_mercado"] = int(round(med))
         r["revisar"] = _alertas(r, n, nivel)
+        if r.get("area_m2"):
+            r["valor_mercado"] = int(round(med * r["area_m2"]))
         if r.get("precio_m2"):
             r["margen_pct"] = round(1 - r["precio_m2"] / med, 4)
             vm = med * r["area_m2"]
             r["margen_neto_pct"] = round(
                 margen_neto(r["precio_compra"], vm, r.get("remate_judicial"), cfg["costos"]), 4)
+    _estimar_sin_precio(filas)
+
+
+def _estimar_sin_precio(filas: list[dict]) -> None:
+    """Precio estimado para los inmuebles sin precio publicado que sí traen avalúo.
+
+    Usa la relación precio ÷ avalúo típica (mediana) de los inmuebles con precio de la misma
+    fuente. Sin avalúo no se estima: solo queda el valor de mercado (área × mediana del m²).
+    """
+    rel = {}
+    for r in filas:
+        if r.get("precio_compra") and r.get("avaluo") and not r.get("sin_precio"):
+            q = r["precio_compra"] / r["avaluo"]
+            if 0.2 < q < 1.5:
+                rel.setdefault(r["fuente"], []).append(q)
+    rel = {f: statistics.median(v) for f, v in rel.items() if len(v) >= 5}
+    for r in filas:
+        r["precio_estimado"] = r["margen_estimado_pct"] = None
+        if not r.get("sin_precio"):
+            continue
+        q = rel.get(r["fuente"])
+        if q and r.get("avaluo"):
+            r["precio_estimado"] = int(round(r["avaluo"] * q))
+            if r.get("valor_mercado"):
+                r["margen_estimado_pct"] = round(1 - r["precio_estimado"] / r["valor_mercado"], 4)

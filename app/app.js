@@ -9,7 +9,8 @@ const AREAS = {
 const COLOMBIA = [[1.5, -77.5], [11.5, -72.5]];
 const MOD = { subasta: "Subasta", puja_electronica: "Puja electrónica", venta_directa: "Venta directa" };
 const FUENTE = { sae: "SAE", cisa: "CISA", davivienda: "Davivienda", bancolombia: "Bancolombia",
-  contraloria: "Contraloría", martillo: "El Martillo", agrario: "Banco Agrario", rama: "Rama Judicial", bbva: "BBVA" };
+  contraloria: "Contraloría", martillo: "El Martillo", elmartillo: "El Martillo", agrario: "Banco Agrario",
+  rama: "Rama Judicial", bbva: "BBVA", aval: "Grupo Aval", judiciales: "Remates judiciales (otros acreedores)" };
 const OCUP = { ocupado: "Ocupado", desocupado: "Desocupado", sin_dato: "Sin dato" };
 const NIVEL = { barrio: "mismo barrio", radio: "a ≤1 km", radio2: "a ≤2 km", ciudad: "mediana de la ciudad" };
 const POR_TANDA = 80;
@@ -31,7 +32,7 @@ let mapa, cluster, capaBarrios = null, barriosData = null;
 /* ---------------- estado <-> URL ---------------- */
 const DEF = { area: "", tipo: "", mm: 0, pmin: "", pmax: "", amin: "", amax: "",
   mod: ["subasta", "puja_electronica", "venta_directa"], fuente: null, barrio: "",
-  oc: false, nuevos: false, zona: false, capa: false, orden: "margen_pct", dir: "desc", vista: "mapa" };
+  oc: false, nuevos: false, zona: false, capa: false, precio: "", orden: "margen_pct", dir: "desc", vista: "mapa" };
 let E = structuredClone(DEF);
 
 function leerURL() {
@@ -45,6 +46,7 @@ function leerURL() {
   if (g("f") != null) E.fuente = g("f") ? g("f").split(",") : [];
   if (g("b")) E.barrio = g("b");
   E.oc = g("oc") === "1"; E.nuevos = g("n") === "1"; E.zona = g("z") === "1"; E.capa = g("capa") === "1";
+  if (g("pp")) E.precio = ["con", "sin"].includes(g("pp")) ? g("pp") : "";
   if (g("s")) E.orden = g("s");
   if (g("d")) E.dir = g("d") === "asc" ? "asc" : "desc";
   if (g("v")) E.vista = g("v") === "tabla" ? "tabla" : "mapa";
@@ -64,6 +66,7 @@ function escribirURL() {
   if (E.nuevos) p.set("n", "1");
   if (E.zona) p.set("z", "1");
   if (E.capa) p.set("capa", "1");
+  if (E.precio) p.set("pp", E.precio);
   if (E.orden !== DEF.orden) p.set("s", E.orden);
   if (E.dir !== DEF.dir) p.set("d", E.dir);
   if (E.vista !== "mapa") p.set("v", E.vista);
@@ -78,7 +81,7 @@ function estadoAFormulario() {
   document.querySelectorAll("input[name=mod]").forEach((c) => (c.checked = E.mod.includes(c.value)));
   document.querySelectorAll("input[name=fuente]").forEach((c) => (c.checked = E.fuente.includes(c.value)));
   $("#f-barrio").value = E.barrio; $("#f-ocupados").checked = E.oc; $("#f-nuevos").checked = E.nuevos;
-  $("#f-zona").checked = E.zona; $("#f-capa").checked = E.capa;
+  $("#f-zona").checked = E.zona; $("#f-capa").checked = E.capa; $("#f-precio").value = E.precio;
 }
 
 function formularioAEstado() {
@@ -87,7 +90,7 @@ function formularioAEstado() {
   E.mod = [...document.querySelectorAll("input[name=mod]:checked")].map((c) => c.value);
   E.fuente = [...document.querySelectorAll("input[name=fuente]:checked")].map((c) => c.value);
   E.barrio = $("#f-barrio").value.trim(); E.oc = $("#f-ocupados").checked; E.nuevos = $("#f-nuevos").checked;
-  E.zona = $("#f-zona").checked; E.capa = $("#f-capa").checked;
+  E.zona = $("#f-zona").checked; E.capa = $("#f-capa").checked; E.precio = $("#f-precio").value;
   $("#o-margen").value = E.mm + "%";
 }
 
@@ -96,7 +99,10 @@ function pasa(r) {
   if (E.area && r.area_metro !== E.area) return false;
   if (E.tipo && r.tipo !== E.tipo) return false;
   if (E.mm > 0 && !(r.margen_pct != null && r.margen_pct * 100 >= E.mm)) return false;
-  const pm = r.precio_compra / 1e6;
+  if (E.precio === "con" && !r.precio_compra) return false;
+  if (E.precio === "sin" && r.precio_compra) return false;
+  const pm = (r.precio_compra || r.precio_estimado) / 1e6;
+  if ((E.pmin !== "" || E.pmax !== "") && !pm) return false;
   if (E.pmin !== "" && pm < +E.pmin) return false;
   if (E.pmax !== "" && pm > +E.pmax) return false;
   if (E.amin !== "" && !(r.area_m2 >= +E.amin)) return false;
@@ -142,7 +148,9 @@ function actualizarTabla() {
   $("#vacio").hidden = visiblesTabla.length > 0;
   const total = datos.length, n = visiblesTabla.length;
   const nuevos = datos.filter((r) => r.nuevo).length;
+  const sinp = visiblesTabla.filter((r) => !r.precio_compra).length;
   $("#contador").textContent = `${nf.format(n)} de ${nf.format(total)} inmuebles` + (E.zona ? " · en esta zona" : "")
+    + (sinp ? ` · ${nf.format(sinp)} sin precio` : "")
     + (nuevos ? ` · ${nf.format(nuevos)} nuevos esta semana` : "");
   document.querySelectorAll("thead th").forEach((th) =>
     th.setAttribute("aria-sort", th.dataset.k === E.orden ? (E.dir === "asc" ? "ascending" : "descending") : "none"));
@@ -165,11 +173,12 @@ function fila(r) {
   const alerta = avisos.length ? ` <span class="alerta" title="${esc(avisos.join(" · "))}">⚠</span>` : "";
   const lugar = [r.barrio, r.ciudad].filter(Boolean).join(", ");
   tr.innerHTML = `
-    <td class="num"><span class="chip c-${color(r.margen_pct)}">${pct(r.margen_pct)}</span>${alerta}</td>
+    <td class="num">${r.precio_compra ? `<span class="chip c-${color(r.margen_pct)}">${pct(r.margen_pct)}</span>`
+      : `<span class="chip c-sinprecio" title="Sin precio publicado">${r.margen_estimado_pct != null ? "~" + pct(r.margen_estimado_pct) : "?"}</span>`}${alerta}</td>
     <td class="num col-neto">${pct(r.margen_neto_pct)}</td>
     <td class="inm"><b>${r.nuevo ? '<span class="nuevo">Nuevo</span> ' : ""}${r.tipo === "local" ? "Local" : "Apartamento"} · ${esc(FUENTE[r.fuente] || r.fuente)}</b><small>${esc(lugar)}</small></td>
     <td class="num">${r.area_m2 == null ? "—" : nf.format(Math.round(r.area_m2))}</td>
-    <td class="num">${mill(r.precio_compra)}</td>
+    <td class="num">${r.precio_compra ? mill(r.precio_compra) : `<small class="mercado">Sin precio${r.valor_mercado ? "<br>vale ~" + mill(r.valor_mercado) : ""}</small>`}</td>
     <td class="num col-m2">${m2(r.precio_m2)}<br><small class="mercado">vs ${m2(r.precio_m2_mercado)}</small></td>
     <td class="col-mod">${MOD[r.modalidad] || r.modalidad}${r.estado_ocupacion === "ocupado" ? "<br><small class=mercado>Ocupado</small>" : ""}</td>`;
   return tr;
@@ -178,6 +187,10 @@ function fila(r) {
 /* ---------------- mapa ---------------- */
 function icono(r, sel) {
   const hueco = r.precision_ubicacion && r.precision_ubicacion !== "exacta" ? " hueco" : "";
+  if (!r.precio_compra) return L.divIcon({
+    className: "", iconSize: [16, 16], iconAnchor: [8, 8], popupAnchor: [0, -8],
+    html: `<div class="pin ${r.tipo} sinprecio${sel ? " sel" : ""}"></div>`,
+  });
   return L.divIcon({
     className: "", iconSize: [16, 16], iconAnchor: [8, 8], popupAnchor: [0, -8],
     html: `<div class="pin ${r.tipo} ${color(r.margen_pct)}${hueco}${sel ? " sel" : ""}"></div>`,
@@ -193,7 +206,10 @@ function ficha(r) {
     <h3>${r.nuevo ? '<span class="nuevo">Nuevo</span> ' : ""}${esc(r.titulo)}</h3>
     <div class="sub">${esc([r.direccion, r.barrio, r.ciudad].filter(Boolean).join(" · "))}${prec}</div>
     <dl>
-      <dt>Precio</dt><dd><b>${pesos(r.precio_compra)}</b></dd>
+      ${r.precio_compra ? `<dt>Precio</dt><dd><b>${pesos(r.precio_compra)}</b></dd>`
+        : `<dt>Precio</dt><dd><b>No publicado</b></dd>
+           ${r.precio_estimado ? `<dt>Precio estimado</dt><dd>~${pesos(r.precio_estimado)}</dd>` : ""}
+           ${r.valor_mercado ? `<dt>Valor de mercado</dt><dd>~${pesos(r.valor_mercado)}</dd>` : ""}`}
       <dt>Área</dt><dd>${r.area_m2 == null ? "—" : nf.format(r.area_m2) + " m²"}</dd>
       <dt>$/m²</dt><dd>${pesos(r.precio_m2)}</dd>
       <dt>Mercado $/m²</dt><dd>${pesos(r.precio_m2_mercado)}</dd>
@@ -240,6 +256,7 @@ function leyenda() {
       <div><span class="pin apartamento gris"></span>&lt; 30% o sin dato</div>
       <div><span class="pin apartamento gris"></span>Apartamento <span class="pin local gris" style="margin-left:8px"></span>Local</div>
       <div><span class="pin apartamento hueco gris"></span>Ubicación aproximada</div>
+      <div><span class="pin apartamento sinprecio"></span>Sin precio publicado (pista)</div>
       <div class="ley-capa" hidden>$/m² por barrio: <span class="grad"></span> barato → caro</div>`;
     L.DomEvent.disableClickPropagation(d);
     return d;

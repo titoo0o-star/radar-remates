@@ -36,7 +36,7 @@ COL = timezone(timedelta(hours=-5))
 
 
 def _buscar(http, page: int, city_ids: list[int] | None):
-    params = {"operator_ids": 2, "property_type_ids": ",".join(map(str, TIPOS_ID)),
+    params = {"operator_ids": "1,2,5", "property_type_ids": ",".join(map(str, TIPOS_ID)),
               "limit": POR_PAGINA, "page": page, "sort_by": "date_desc"}
     if city_ids:
         params["city_ids"] = ",".join(map(str, city_ids))
@@ -65,10 +65,18 @@ def _fecha(iso: str | None) -> str | None:
     return dt.astimezone(COL).date().isoformat()
 
 
+_OCUP_TEXTO = re.compile(r"se encuentra actualmente\s+(desocupad[oa]|ocupad[oa]|con ocupaci[oó]n no identificada)", re.I)
+
+
 def _detalle(http, url: str) -> dict | None:
     f = flight(http.get(url).text)
     d = objeto_tras(f, '"initialData":')
-    return (d or {}).get("data")
+    d = (d or {}).get("data")
+    if d is not None:
+        # la descripción viene aparte en el flight ("$86"): se guarda la frase de ocupación
+        m = _OCUP_TEXTO.search(f)
+        d["_ocupacion_texto"] = m.group(1) if m else None
+    return d
 
 
 def _tipo(x: dict) -> str | None:
@@ -144,9 +152,20 @@ def _fila(card: dict, url: str, det: dict) -> dict | None:
         precio_compra=a_entero(precio),
         avaluo=a_entero(card.get("commercial_appraisal") or det.get("valor_avaluo_comercial")),
         modalidad=modalidad, fecha_subasta=fecha,
-        estado_ocupacion=ocupacion(p.get("estado_habitado")),
+        estado_ocupacion=_ocupacion(p, det),
         url=url,
     )
+
+
+def _ocupacion(p: dict, det: dict) -> str:
+    """Campo estado_habitado; si no viene, la frase de la descripción ("se encuentra actualmente Desocupado")."""
+    o = ocupacion(p.get("estado_habitado"))
+    if o != "sin_dato":
+        return o
+    t = det.get("_ocupacion_texto")
+    if t and "identificada" not in t.lower():
+        return ocupacion(t)
+    return o
 
 
 def scrape(http, cfg, limite: int | None = None) -> list[dict]:
@@ -180,15 +199,21 @@ def scrape(http, cfg, limite: int | None = None) -> list[dict]:
                 log.warning("SAE: ficha %s falló: %s", url, e)
                 continue
             if r and not r["precio_compra"]:
-                sin_precio += 1   # "Próxima venta": anunciado, pero aún sin precio publicado
+                # "Próxima venta/subasta": anunciado, aún sin precio publicado. Se guarda como
+                # pista (sin_precio) con el avalúo, para estimar el precio y el margen.
+                sin_precio += 1
+                r["sin_precio"] = True
+                r["nota"] = ("La SAE aún no publica el precio (próxima venta). "
+                             "Se puede manifestar interés en el portal para que lo programen.")
+                filas.append(r)
             elif r:
                 filas.append(r)
-            if limite and len(filas) >= limite:
+            if limite and len(filas) - sin_precio >= limite:
                 break
-        if limite and len(filas) >= limite:
+        if limite and len(filas) - sin_precio >= limite:
             break
         page += 1
     if sin_precio:
-        log.info("SAE: %d inmuebles en alcance aún sin precio publicado (próxima venta); se omiten",
-                 sin_precio)
+        log.info("SAE: %d inmuebles en alcance aún sin precio publicado (próxima venta); "
+                 "se guardan como pistas con precio estimado", sin_precio)
     return filas

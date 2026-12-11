@@ -59,10 +59,21 @@ Se publica en GitHub Pages con `.github/workflows/pages.yml`.
 - `revisar` lista motivos para desconfiar de un margen (pocos comparables, tamaño atípico,
   precio sospechosamente bajo).
 
+## Pistas sin precio
+
+La SAE publica cientos de inmuebles en "próxima venta" sin precio. Se guardan con
+`sin_precio: true` y `valor_mercado` (mediana del m² de la zona × área) para seguirlos: en la
+app salen con pin morado punteado y el filtro "Con y sin precio"; el informe diario elige las
+mejores (ubicación, tamaño de flip, ocupación) en "Pistas sin precio publicado". En el portal
+de la SAE se puede manifestar interés para que las programen.
+
+Se descartan, en todas las fuentes, garajes, parqueaderos, cuartos útiles y kioscos de menos de
+12 m² que el portal etiqueta como local o apartamento, y las cuotas parte de un inmueble.
+
 ## Estructura
 
 ```
-scrapers/   una fuente por archivo (sae, cisa, davivienda, bancolombia, contraloria, elmartillo, agrario); todas devuelven el mismo esquema
+scrapers/   una fuente por archivo (sae, cisa, davivienda, bancolombia, aval, rama, judiciales, bbva, contraloria, elmartillo, agrario); todas devuelven el mismo esquema
 mercado/    anuncios de mercado (fincaraiz, tu360) y cálculo de medianas
 common/     HTTP con pausas, normalización, esquema, ubicación (Nominatim)
 run_all.py  corre fuentes, valida, quita duplicados por matrícula, ubica, calcula márgenes

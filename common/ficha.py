@@ -113,6 +113,8 @@ def analizar(pagina: str) -> dict:
         if mm:
             ctx = texto_inmueble[max(0, mm.start() - 90): mm.end() + 90]
             alertas.append({"alerta": etiqueta, "gravedad": gravedad, "contexto": ctx.strip()})
+    if estrato is not None and not 1 <= int(estrato) <= 6:
+        estrato = None  # Metrocuadrado marca los locales como "estrato 7" (= comercial)
     return {"estrato": estrato, "anio_construccion": anio, "piso": piso,
             "descripcion": desc, "alertas": alertas}
 

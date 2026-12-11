@@ -82,6 +82,8 @@ tbody tr.sel { background: var(--sel); }
 .pin.verde { background: var(--verde); } .pin.amarillo { background: var(--amarillo); } .pin.gris { background: var(--gris); }
 .pin.hueco { background: #fff !important; border-width: 4px; }
 .pin.hueco.verde { border-color: var(--verde); } .pin.hueco.amarillo { border-color: var(--amarillo); } .pin.hueco.gris { border-color: var(--gris); }
+.pin.sinprecio { background: #fff; border: 2px dashed var(--nuevo); box-shadow: 0 0 0 1px rgba(109,40,217,.35); }
+.c-sinprecio { background: var(--nuevo); }
 .pin.sel { box-shadow: 0 0 0 3px #111, 0 0 0 6px #ffd400; z-index: 1000 !important; }
 .marker-cluster-small, .marker-cluster-medium, .marker-cluster-large { background: rgba(31,95,191,.25); }
 .marker-cluster-small div, .marker-cluster-medium div, .marker-cluster-large div { background: rgba(31,95,191,.85); color: #fff; font-weight: 700; }

@@ -36,7 +36,7 @@ COL = timezone(timedelta(hours=-5))
 
 
 def _buscar(http, page: int, city_ids: list[int] | None):
-    params = {"operator_ids": 2, "property_type_ids": ",".join(map(str, TIPOS_ID)),
+    params = {"operator_ids": "1,2,5", "property_type_ids": ",".join(map(str, TIPOS_ID)),
               "limit": POR_PAGINA, "page": page, "sort_by": "date_desc"}
     if city_ids:
         params["city_ids"] = ",".join(map(str, city_ids))
@@ -180,15 +180,21 @@ def scrape(http, cfg, limite: int | None = None) -> list[dict]:
                 log.warning("SAE: ficha %s falló: %s", url, e)
                 continue
             if r and not r["precio_compra"]:
-                sin_precio += 1   # "Próxima venta": anunciado, pero aún sin precio publicado
+                # "Próxima venta/subasta": anunciado, aún sin precio publicado. Se guarda como
+                # pista (sin_precio) con el avalúo, para estimar el precio y el margen.
+                sin_precio += 1
+                r["sin_precio"] = True
+                r["nota"] = ("La SAE aún no publica el precio (próxima venta). "
+                             "Se puede manifestar interés en el portal para que lo programen.")
+                filas.append(r)
             elif r:
                 filas.append(r)
-            if limite and len(filas) >= limite:
+            if limite and len(filas) - sin_precio >= limite:
                 break
-        if limite and len(filas) >= limite:
+        if limite and len(filas) - sin_precio >= limite:
             break
         page += 1
     if sin_precio:
-        log.info("SAE: %d inmuebles en alcance aún sin precio publicado (próxima venta); se omiten",
-                 sin_precio)
+        log.info("SAE: %d inmuebles en alcance aún sin precio publicado (próxima venta); "
+                 "se guardan como pistas con precio estimado", sin_precio)
     return filas

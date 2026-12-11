@@ -140,6 +140,45 @@ def puntaje(f: dict, hoy: date) -> tuple[float | None, list[str]]:
     return round(p, 4), riesgos
 
 
+def puntaje_pista(f: dict, zona: float | None) -> tuple[float | None, list[str]]:
+    """Pistas sin precio publicado (sobre todo la SAE en "próxima venta").
+
+    Sin precio no hay margen: lo que se puede juzgar es si vale la pena seguirlas
+    (ubicación, tamaño de flip, ocupación, qué tan bien se conoce su valor de mercado).
+    Puntaje de 0 a ~1; más alto = más interesante para pedir que la programen.
+    """
+    if not f.get("sin_precio"):
+        return None, []
+    vm, area = f.get("valor_mercado"), f.get("area_m2")
+    if not vm or not area:
+        return None, []
+    if area > AREA_MAX or vm > PRECIO_MAX * 1.5 or area < 20:
+        return None, []
+    p, por = 0.5, []
+    if zona is not None:
+        p += max(-0.3, min(0.3, (zona - 1) * 0.6))
+        if zona >= 1.2:
+            por.append("zona de las más valorizadas de la ciudad")
+    occ = f.get("estado_ocupacion")
+    if occ == "desocupado":
+        p += 0.15; por.append("desocupado")
+    elif occ == "ocupado":
+        p -= 0.15
+    if 150_000_000 <= vm <= 1_500_000_000:
+        p += 0.1; por.append("tamaño de flip")
+    if f.get("precision_ubicacion") == "exacta":
+        p += 0.05
+    elif f.get("precision_ubicacion") == "ciudad":
+        p -= 0.1
+    if (f.get("comparables_n") or 0) >= 10 and f.get("mercado_nivel") != "ciudad":
+        p += 0.05
+    else:
+        p -= 0.05
+    if f.get("avaluo"):
+        por.append("tiene avalúo publicado")
+    return round(p, 4), por
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--datos", help="remates.json local (por defecto, el publicado)")
@@ -173,6 +212,36 @@ def main():
         })
     candidatos.sort(key=lambda c: -c["puntaje"])
 
+    pistas = []
+    for f in filas:
+        m = med.get((f.get("area_metro") or f.get("ciudad"), f.get("tipo")))
+        zona = round(f["precio_m2_mercado"] / m, 2) if m and f.get("precio_m2_mercado") else None
+        p, por = puntaje_pista(f, zona)
+        if p is None:
+            continue
+        pistas.append({
+            "puntaje": p, "a_favor": por, "riesgos": [], "zona_vs_ciudad": zona,
+            **{k: f.get(k) for k in (
+                "id", "titulo", "tipo", "ciudad", "barrio", "direccion", "lat", "lon", "area_m2",
+                "avaluo", "valor_mercado", "precio_estimado", "margen_estimado_pct",
+                "precio_m2_mercado", "comparables_n", "mercado_nivel", "modalidad",
+                "estado_ocupacion", "precision_ubicacion", "nuevo", "nota", "url")},
+        })
+    pistas.sort(key=lambda c: -c["puntaje"])
+    pistas_rev = pistas[: max(10, args.n // 2)]
+    fichas_p = leer_fichas([c["url"] for c in pistas_rev if c.get("url")])
+    for c in pistas_rev:
+        fi = fichas_p.get(c["url"], {})
+        adj, contra, favor = ajuste_ficha(c, fi, None)
+        c["puntaje"] = round(c["puntaje"] + adj, 4)
+        c["riesgos"] += contra
+        c["a_favor"] += favor
+        c["ficha"] = {k: fi.get(k) for k in ("estrato", "anio_construccion", "piso", "descripcion", "alertas", "error")}
+        if c.get("lat") is not None:
+            c["street_view"] = f"https://www.google.com/maps/@?api=1&map_action=pano&viewpoint={c['lat']},{c['lon']}"
+            c["mapa"] = f"https://www.google.com/maps/search/?api=1&query={c['lat']},{c['lon']}"
+    pistas_rev.sort(key=lambda c: -c["puntaje"])
+
     # la ficha de cada candidato fuerte: ubicación, estado y alertas escondidas
     revisar = candidatos[: args.n * 2]
     fichas = leer_fichas([c["url"] for c in revisar if c.get("url")])
@@ -204,6 +273,8 @@ def main():
         "candidatos_validos": len(candidatos),
         "informe_anterior": anterior[-1].stem if anterior else None,
         "candidatos": candidatos[: args.n],
+        "pistas_total": len(pistas),
+        "pistas": pistas_rev,
     }
     json.dump(salida, sys.stdout, ensure_ascii=False, indent=1)
     print()
@@ -255,7 +326,23 @@ def armar_pagina(candidatos_json: str, eleccion_json: str,
             "contra": [r for r in c.get("riesgos", []) if r not in ("sin_dato", "ocupado")],
             "url": c["url"], "sv": c.get("street_view"), "mapa": c.get("mapa"),
         })
+    pist_id = {c["id"]: c for c in cand.get("pistas", [])}
+    pistas = []
+    for e in eleg.get("pistas", []):
+        c = pist_id.get(e["id"])
+        if not c:
+            continue
+        fi = c.get("ficha") or {}
+        pistas.append({
+            "n": e["n"], "ciudad": c["ciudad"], "fuente": c["id"].split(":")[0].upper(),
+            "dir": e.get("dir") or c.get("direccion") or c.get("barrio") or "",
+            "area": c["area_m2"], "vm": c.get("valor_mercado"), "mercado": c.get("precio_m2_mercado"),
+            "estim": c.get("precio_estimado"), "ocup": OCU.get(c["estado_ocupacion"], c["estado_ocupacion"]),
+            "estrato": fi.get("estrato"), "por": e["por"], "url": c["url"],
+            "sv": c.get("street_view"), "mapa": c.get("mapa"),
+        })
     datos = {
+        "pistas": pistas, "pistasTotal": cand.get("pistas_total", 0),
         "fecha": cand["fecha"], "fechaTexto": eleg["fecha_texto"],
         "datos": (lambda d: f"{int(d[8:])} de {MESES_LARGOS[int(d[5:7]) - 1]}" if d else "")(cand.get("fecha_datos")),
         "total": cand["total_inmuebles"], "validos": cand["candidatos_validos"], "top": top,

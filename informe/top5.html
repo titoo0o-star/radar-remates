@@ -76,6 +76,7 @@ a{color:var(--acc);font-weight:600}
 
   <section class="cards" id="cards"></section>
 
+  <section id="pistas"></section>
   <section class="out" id="out"></section>
 
   <section class="notes" id="notes"></section>
@@ -468,6 +469,20 @@ document.getElementById("cards").innerHTML = INFORME.top.map((t,i) => `
     </div>
   </article>`).join("");
 
+document.getElementById("pistas").innerHTML = INFORME.pistas && INFORME.pistas.length ? `<h2>Pistas sin precio publicado</h2>
+<p class="pc">De ${esc(INFORME.pistasTotal)} inmuebles que la entidad todavía no ha puesto en venta con precio, estos son los que más vale la pena seguir. No tienen margen porque no hay precio; el valor de mercado es el que tendrían según los anuncios de su zona. En la SAE se puede manifestar interés para que los programen.</p>
+${INFORME.pistas.map(t => `<article class="card"><div class="n">?</div><div>
+  <h3>${esc(t.n)}, ${esc(t.ciudad)}</h3><p class="where">${esc(t.dir)}</p>
+  <div class="figs">
+    <div><span>Área</span><b>${esc(t.area)} m²</b></div>
+    <div><span>Valor de mercado</span><b>${t.vm ? mill(t.vm) : "—"}</b></div>
+    <div><span>m² de la zona</span><b>${t.mercado ? m2(t.mercado) : "—"}</b></div>
+    <div><span>Precio</span><b>No publicado</b></div>
+  </div>
+  <div class="tags"><span class="tag">${esc(t.fuente)}</span><span class="tag">${esc(t.ocup)}</span>${t.estrato ? `<span class="tag">Estrato ${esc(t.estrato)}</span>` : ""}</div>
+  <p class="why">${esc(t.por)}</p>
+  <p class="links"><a href="${esc(t.url)}">Ficha en el portal</a>${t.sv ? ` <a href="${esc(t.sv)}">Ver fachada (Street View)</a> <a href="${esc(t.mapa)}">Ver en Google Maps</a>` : ""}</p>
+</div></article>`).join("")}` : "";
 document.getElementById("out").innerHTML = INFORME.descartados && INFORME.descartados.length ? `<h2>Se veían bien, pero los descarté</h2>${INFORME.descartados.map(d => `<div class="desc"><b>${esc(d.n)}</b> · ${esc(d.por)}${d.url ? ` <a href="${esc(d.url)}">ficha</a>` : ""}</div>`).join("")}` : "";
 document.getElementById("notes").innerHTML = INFORME.notas.map(n => `<p>${n}</p>`).join("");
 }

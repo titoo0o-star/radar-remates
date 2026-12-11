@@ -40,7 +40,8 @@ ALERTAS = [
 PROPIO = re.compile(r"inmueble|apartamento|local|edific|[áa]rea (?:privada|construida)|piso|lote|fachada|"
                     r"habitaci|ba[ñn]o|parqueadero|garaje|construid|antig[üu]edad|estado|ocupad|arrend", re.I)
 AJENO = re.compile(r"cookie|activos por colombia|sagrilaft|privacidad|nuestro|ofrecemos|brindamos|"
-                   r"te invitamos|plataforma|portafolio|servicio|afianzad|consulte precio|vea las fotos", re.I)
+                   r"te invitamos|plataforma|portafolio|servicio|afianzad|consulte precio|vea las fotos|"
+                   r"seg[uú]n el tipo de ocupaci|de existir", re.I)
 
 
 def _texto(pagina: str) -> str:

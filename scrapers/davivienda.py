@@ -104,11 +104,19 @@ def _fila(x: dict, categoria: str) -> dict | None:
         titulo=titulo, tipo=tipo, ciudad=ciudad, departamento=departamento,
         area_metro=area_metro, barrio=barrio, direccion=direccion,
         lat=lat, lon=lon, precision_ubicacion="exacta" if lat else None,
-        area_m2=a_float(_caracteristica(x, "area")) or None,
+        area_m2=_area(_caracteristica(x, "area")),
         precio_compra=a_entero(x.get("value")),
         modalidad="subasta" if es_subasta else "venta_directa",
         url=BASE + x["url"],
     )
+
+
+def _area(v) -> float | None:
+    """'1.208' en el portal es 1208 m² (separador de miles), no 1,2 m²."""
+    t = str(v or "").strip()
+    if re.fullmatch(r"\d{1,3}(?:\.\d{3})+", t):
+        return float(t.replace(".", ""))
+    return a_float(v) or None
 
 
 def scrape(http, cfg, limite: int | None = None) -> list[dict]:

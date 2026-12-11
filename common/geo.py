@@ -35,7 +35,7 @@ _TIPOS = [  # (regex, nombre en OSM, tipo de vía que la cruza)
     (r"CARRERA|KRA|CRA|KR|CR|K", "Carrera", "Calle"),
     (r"DIAGONAL|DG|DIAG", "Diagonal", "Transversal"),
     (r"AVENIDA|AV", "Avenida", "Calle"),
-    (r"TRANSVERSAL|TV|TR|TRANSV", "Transversal", "Diagonal"),
+    (r"TRANSVERSAL|TRANSV|TRV|TV|TR", "Transversal", "Diagonal"),
 ]
 _NUM = r"(\d{1,3}\s?[A-H]?(?:\s?BIS)?(?:\s?[A-H])?)"
 _CARD = r"(?:\s+(SUR|ESTE|NORTE|NORT|NTE|OESTE))?"
@@ -48,8 +48,22 @@ def _num(s: str) -> str:
 
 
 def parsear(direccion: str):
-    """'CL 22 A 72 B - 48 Apto 305' -> ('Calle 22A', ['Carrera 72B', 'Transversal 72B'])."""
+    """'CL 22 A 72 B - 48 Apto 305' -> ('Calle 22A', ['Carrera 72B', 'Transversal 72B']).
+
+    La placa puede venir después de otros datos ("AP 202 ED COUNTRY REAL CR 22 86A 60",
+    "LC 110 CC CIUDAD JARDIN CL 18 106 112"): se prueba desde cada palabra del texto.
+    """
     d = clave(direccion).upper()
+    d = re.sub(r"(\d)\s+S\b(?=\s+\d)", r"\1 SUR", d)   # "CL 26 S 78" -> "CL 26 SUR 78"
+    palabras = d.split()
+    for i in range(min(len(palabras), 14)):
+        r = _parsear_desde(" ".join(palabras[i:]))
+        if r:
+            return r
+    return None
+
+
+def _parsear_desde(d: str):
     d = re.sub(r"(\d)N\b", r"\1 NORTE", d)          # Cali: 54N -> 54 NORTE
     d = re.sub(r"\b(NO|NRO|NUM)\b", " ", d)
     d = re.sub(r"\bN\b(?=\s*\d)", " ", d)           # "N 15-88" (número), no "3 N" (norte)
@@ -201,8 +215,10 @@ class Geocoder:
             if pt:
                 r["lat"], r["lon"], r["precision_ubicacion"] = pt[0], pt[1], "exacta"
                 return
-        if r.get("barrio"):
-            pt = self._lugar(f"{r['barrio']}, {ciudad}")
+        for lugar in [r.get("barrio")] + _lugares(r.get("direccion") or ""):
+            if not lugar:
+                continue
+            pt = self._lugar(f"{lugar}, {ciudad}")
             if pt and self._cerca(*pt, area):
                 r["lat"], r["lon"], r["precision_ubicacion"] = pt[0], pt[1], "barrio"
                 return
@@ -210,6 +226,20 @@ class Geocoder:
         if not (pt and self._cerca(*pt, area)):
             pt = tuple(self._centro_area(area))
         r["lat"], r["lon"], r["precision_ubicacion"] = pt[0], pt[1], "ciudad"
+
+
+_LUGAR = re.compile(
+    r"\b(?:(CC|C\.C\.|CENTRO COMERCIAL)|BRR|BARRIO|URB|URBANIZACION)\s+"
+    r"([A-Z][A-Z]+(?:\s+(?!(?:CL|CR|KR|AV|AC|AK|DG|TV|LC|AP|PS|NV|ET|INT|BL|TO|Y|CALLE|CARRERA)\b)[A-Z][A-Z]*){0,3})")
+
+
+def _lugares(direccion: str) -> list[str]:
+    """Centros comerciales, barrios y urbanizaciones nombrados en la dirección."""
+    out = []
+    for m in _LUGAR.finditer(clave(direccion).upper()):
+        nombre = m.group(2).title()
+        out.append(("Centro Comercial " if m.group(1) else "") + nombre)
+    return out[:2]
 
 
 def _mismo_nombre(nombre: str, objetivo: str) -> bool:

@@ -1,4 +1,5 @@
 """Esquema común de salida. Todos los scrapers devuelven dicts con estos campos."""
+import re
 from datetime import date
 
 CAMPOS = [
@@ -63,4 +64,14 @@ def validar(r: dict) -> list[str]:
             p.append("sin precio_compra")
     if not r.get("url"):
         p.append("sin url")
+    # Garajes, parqueaderos y cuartos útiles que el portal etiqueta como apartamento o local
+    if r.get("area_m2") and r["area_m2"] < 12:
+        p.append(f"área de {r['area_m2']} m²: garaje, depósito o cuarto útil")
+    t = f"{r.get('titulo') or ''} {r.get('direccion') or ''}".upper()
+    if _SOLO_GARAJE.search(t) and not _VIVIENDA.search(t):
+        p.append("es un garaje o parqueadero")
     return p
+
+
+_SOLO_GARAJE = re.compile(r"\b(?:GARAJE|PARQUEADERO|PARQUEO)\s+(?:N[O°.]?\s*)?\d")
+_VIVIENDA = re.compile(r"\b(?:AP|APTO|APARTAMENTO|LC|LOCAL|OFICINA|OF)\b\.?\s*[A-Z]?-?\d|\bAPARTAMENTO\b|\bLOCAL\b|\bAPTO\b")

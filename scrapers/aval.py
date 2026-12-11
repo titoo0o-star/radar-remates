@@ -39,6 +39,14 @@ def _ocupacion(texto: str) -> str:
     return "sin_dato"
 
 
+_CFG = None
+
+
+def _km(a, b) -> float:
+    import math
+    return math.hypot((a[0] - b[0]) * 111.32, (a[1] - b[1]) * 111.32 * math.cos(math.radians(a[0])))
+
+
 def _fila(x: dict) -> dict | None:
     tipo = tipo_inmueble((x.get("mtipoinmueble") or {}).get("nombre"))
     if not tipo:
@@ -49,13 +57,31 @@ def _fila(x: dict) -> dict | None:
     ciudad, departamento, area_metro = u
     texto = x.get("comment") or ""
     # Cuotas parciales o derechos no se pueden flipear
-    if re.search(r"cuota parte|derechos? de cuota|nuda propiedad|\d{1,2}(?:[.,]\d+)? ?% del inmueble", texto, re.I):
+    if re.search(r"cuota parte|derechos? de cuota|nuda propiedad|\d{1,3}(?:[.,]\d+)?\s?(?:%|por\s?ciento)\s+(?:del|sobre|de)\b"
+                 r"|\bpropiedad del \d", texto, re.I):
+        return None
+    # Lo que el portal etiqueta como apartamento o local pero la descripción dice que es otra
+    # cosa (parqueaderos, cuartos útiles, depósitos, casas)
+    inicio = texto[:160].lower()
+    if re.match(r"\s*(?:(?:dos|tres|\d+)\s+)?(?:parqueaderos?|garajes?|cuartos? [uú]til|dep[oó]sitos?|bodegas?|casas?|lotes?)\b", inicio) \
+            or re.search(r"funciona como cuarto [uú]til|f[ií]sicamente funciona como (?:dep[oó]sito|parqueadero)", texto, re.I):
         return None
 
     loc = x.get("localizacion") or {}
     lat, lon = a_float(loc.get("lat")), a_float(loc.get("lon"))
     if not (lat and lon and -5 < lat < 14 and -82 < lon < -66):
         lat = lon = None
+    # El portal marca con una ciudad colombiana algunos inmuebles del exterior (p. ej. el
+    # Hotel World Trade Center de Quito como "Bogotá"): si las coordenadas quedan lejos del
+    # área metropolitana, o el texto nombra Quito/Ecuador, no es del alcance.
+    cfg_area = (_CFG or {}).get("areas_metropolitanas", {}).get(area_metro, {}).get("centro")
+    if lat and lat < 0.5 and lon < -77:   # Ecuador (Colombia no tiene ciudades del alcance ahí)
+        log.info("aval: %s descartado, sus coordenadas están en Ecuador", (x.get("mnombrecomun") or "")[:40])
+        return None
+    if lat and cfg_area and _km((lat, lon), cfg_area) > 80:
+        lat = lon = None  # coordenadas erradas: se ubica por la dirección
+    if re.search(r"\b(quito|ecuador)\b", " ".join(str(v) for v in (texto, x.get("direccion"), x.get("mnombrecomun"))), re.I):
+        return None
     aprox = (x.get("ubicacionaproximada") or "").upper() == "S"
 
     m = _DIR.search(texto)
@@ -64,6 +90,8 @@ def _fila(x: dict) -> dict | None:
         e = _EDIF.search(texto)
         direccion = e.group(0).strip(" ,.") if e else None
     area = a_float(x.get("mareac")) or a_float(x.get("marea")) or a_float(x.get("areaprivada"))
+    if area and area < 12:   # cuartos útiles o depósitos con matrícula de local
+        return None
     est = x.get("estrato")
     nota = f"Estrato {est}" if isinstance(est, int) and 1 <= est <= 6 else None
     return fila(
@@ -79,6 +107,8 @@ def _fila(x: dict) -> dict | None:
 
 
 def scrape(http, cfg, limite: int | None = None) -> list[dict]:
+    global _CFG
+    _CFG = cfg
     filas, desde, total = [], 0, None
     while total is None or desde < total:
         r = http.get(API, params={"size": POR_PAGINA, "from": desde, "metrofair": FERIA},

@@ -65,10 +65,18 @@ def _fecha(iso: str | None) -> str | None:
     return dt.astimezone(COL).date().isoformat()
 
 
+_OCUP_TEXTO = re.compile(r"se encuentra actualmente\s+(desocupad[oa]|ocupad[oa]|con ocupaci[oó]n no identificada)", re.I)
+
+
 def _detalle(http, url: str) -> dict | None:
     f = flight(http.get(url).text)
     d = objeto_tras(f, '"initialData":')
-    return (d or {}).get("data")
+    d = (d or {}).get("data")
+    if d is not None:
+        # la descripción viene aparte en el flight ("$86"): se guarda la frase de ocupación
+        m = _OCUP_TEXTO.search(f)
+        d["_ocupacion_texto"] = m.group(1) if m else None
+    return d
 
 
 def _tipo(x: dict) -> str | None:
@@ -144,9 +152,20 @@ def _fila(card: dict, url: str, det: dict) -> dict | None:
         precio_compra=a_entero(precio),
         avaluo=a_entero(card.get("commercial_appraisal") or det.get("valor_avaluo_comercial")),
         modalidad=modalidad, fecha_subasta=fecha,
-        estado_ocupacion=ocupacion(p.get("estado_habitado")),
+        estado_ocupacion=_ocupacion(p, det),
         url=url,
     )
+
+
+def _ocupacion(p: dict, det: dict) -> str:
+    """Campo estado_habitado; si no viene, la frase de la descripción ("se encuentra actualmente Desocupado")."""
+    o = ocupacion(p.get("estado_habitado"))
+    if o != "sin_dato":
+        return o
+    t = det.get("_ocupacion_texto")
+    if t and "identificada" not in t.lower():
+        return ocupacion(t)
+    return o
 
 
 def scrape(http, cfg, limite: int | None = None) -> list[dict]:

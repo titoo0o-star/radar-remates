@@ -47,6 +47,8 @@ CACHE = DATA / "cache" / "rama.json"
 # Publicaciones que solo son el calendario del juzgado (proceso, partes, hora), sin describir bienes
 _CALENDARIO = re.compile(r"(?i)^\s*\d?\.?\s*remates?\s+\d{1,2}\s+de\s+[a-z]+|^(?:enero|febrero|marzo|abril|mayo|junio|julio|"
                          r"agosto|septiembre|octubre|noviembre|diciembre)[\s_-]+\d{4}(?:\s+remates|$)|^remates\s+juzgado")
+# Títulos de calendario que sí son de un solo proceso ("REMATE 10 DE DICIEMBRE RAD 1100…")
+_RADICADO = re.compile(r"(?i)\d{11,}|\brad\b|proceso|expediente|\bexp\b")
 _PDF_UTIL = re.compile(r"(?i)remate|aviso|publicaci|se[ñn]al|fecha|aval[uú]o|licitaci|memorial|dictamen|peritaj|"
                        r"certificad|tradici|secuestro|auto")
 _PDF_INUTIL = re.compile(r"(?i)admite|demanda|poder|notific|traslado|recurso|tutela|acta.*desiert|liquidaci")
@@ -61,18 +63,24 @@ _DIR_INV = re.compile(r"(?i)n[uú]mero\s+(\d{1,3}\s*[a-h]?\s*-\s*\d{1,3})\s+de\s
                       r"((?:carrera|calle|avenida|diagonal|transversal)\s+\d{1,3}\s*[a-h]?(?:\s*bis)?(?:\s*(?:sur|este))?)")
 
 
+# Sube este número cuando cambie la lectura de los avisos: el caché viejo se descarta y las
+# publicaciones se vuelven a analizar con las reglas nuevas.
+VERSION_CACHE = 2
+
+
 def _cache():
     try:
         with open(CACHE, encoding="utf-8") as f:
-            return json.load(f)
+            c = json.load(f)
     except (FileNotFoundError, json.JSONDecodeError):
         return {}
+    return c if c.pop("_version", None) == VERSION_CACHE else {}
 
 
 def _guardar_cache(c):
     CACHE.parent.mkdir(parents=True, exist_ok=True)
     with open(CACHE, "w", encoding="utf-8") as f:
-        json.dump(c, f, ensure_ascii=False)
+        json.dump(dict(c, _version=VERSION_CACHE), f, ensure_ascii=False)
 
 
 def _listar(http, depto: str, ini: date, fin: date):
@@ -156,15 +164,21 @@ def _tipo_bien(t: str):
     primero = None
     for m in _TIPO_BIEN.finditer(t):
         antes, despues = t[max(0, m.start() - 90): m.start()], t[m.end(): m.end() + 60]
-        if _RUIDO.search(antes[-45:] + despues[:25]):
+        if _RUIDO.search(antes[-45:] + m.group(0) + despues[:25]):
             continue
         clase = re.sub(r"\s+", " ", m.group(1).lower()).rstrip(".")
+        # "Oficina 201" casi siempre es la sede del juzgado o del secuestre: solo cuenta si el
+        # texto dice expresamente que es el bien rematado
+        if clase == "oficina" and not _DESCRIBE.search(antes[-60:]):
+            continue
         if _DESCRIBE.search(antes) or re.match(r"(?i)\s*(?:no\.?|n[uú]mero|#)?\s*\d", despues) \
                 or re.match(r"(?i)[\s,]*(?:ubicad|distinguid|identificad|situad|que hace parte|del edificio|"
-                             r"del conjunto|con matr)", despues):
+                             r"del conjunto|con matr|m\.?\s?i\.?\s|f\.?m\.?i\.?)", despues):
             seg = t[max(0, m.start() - 200): m.end() + 600]
             if clase in ("cuota parte", "derechos de cuota"):
                 return None, seg
+            if clase in ("parqueadero", "garaje", "depósito", "deposito"):
+                continue   # suelen ser accesorios del apartamento que se remata con ellos
             return tipo_inmueble("apartamento" if clase == "apto" else clase), seg
         primero = primero or m
     return None, ""
@@ -195,16 +209,54 @@ def _avaluo_junto_a(texto: str, mat: str | None) -> int | None:
     return None
 
 
+_MES = r"(enero|febrero|marzo|abril|mayo|junio|julio|agosto|sep?tiembre|octubre|noviembre|diciembre)"
+_CLAVE_FECHA = re.compile(r"(?i)remate|se[ñn]ala|fija|fecha y hora|para el d[ií]a|audiencia|licitaci[oó]n")
+
+
+def _fecha_remate(t: str) -> str | None:
+    """Fecha de la diligencia escrita en el aviso o el auto. Se toma la más tardía de las fechas
+    que aparecen cerca de palabras como 'remate', 'señala' o 'fecha y hora' (si hubo
+    reprogramaciones, la última es la vigente; la del auto que la fija siempre es anterior)."""
+    anio_pub = (_fecha_publicacion(t) or date.today().isoformat())[:4]
+    cands = []
+    for k in _CLAVE_FECHA.finditer(t):
+        v = t[k.end(): k.end() + 220]
+        for m in re.finditer(rf"(?i)(?:\(\s*)?(\d{{1,2}})\s*\)?\s+(?:de\s+)?{_MES}\s+(?:de(?:l)?\s+)?(\d{{4}}|a[ñn]o en curso|"
+                             r"dos mil veinti\w+)", v):
+            anio = m.group(3)
+            if not anio.isdigit():
+                anio = anio_pub if "curso" in anio.lower() else {"seis": "2026", "siete": "2027", "ocho": "2028"}.get(
+                    re.sub(r"(?i).*veinti", "", anio).lower().replace("é", "e"), None)
+            f = anio and fecha_es(f"{m.group(1)} de {m.group(2)} de {anio}")
+            if f:
+                cands.append(f)
+        for m in re.finditer(r"\b(\d{1,2})/(\d{1,2})/(20\d{2})\b", v):
+            if 1 <= int(m.group(2)) <= 12:
+                cands.append(f"{m.group(3)}-{int(m.group(2)):02d}-{int(m.group(1)):02d}")
+    # descarta fechas absurdas (años lejanos) antes de tomar la mayor
+    lim = (date.today() + timedelta(days=400)).isoformat()
+    cands = [c for c in cands if "2024" <= c <= lim]
+    return max(cands) if cands else None
+
+
+def _fecha_publicacion(t: str) -> str | None:
+    m = re.search(r"(?i)fecha de publicaci[oó]n\s*\n?\s*(\d{1,2}\s+[a-z]{3,10}\.?\s+\d{4})", t)
+    return fecha_es(m.group(1)) if m else None
+
+
 def _analizar(pub: dict, det: dict) -> dict | None:
     """Fila del esquema o None si el bien no está en el alcance."""
     t = re.sub(r"[ \t]+", " ", det["texto"])
     hoy = date.today().isoformat()
     fecha = det["fecha_remate"]
     if not fecha:
-        m = re.search(r"(?i)(?:fecha y hora|se señala|para el d[ií]a|del d[ií]a)[^\n]{0,80}?(\d{1,2}\s+de\s+[a-z]+\s+(?:de\s+)?\d{4})", t)
-        fecha = fecha_es(m.group(1)) if m else None
+        fecha = _fecha_remate(t)
     if fecha and fecha < hoy:
         return None
+    if not fecha:
+        pub_f = _fecha_publicacion(t)
+        if not pub_f or pub_f < (date.today() - timedelta(days=30)).isoformat():
+            return None   # sin fecha y publicado hace más de un mes: casi seguro ya pasó
 
     tipo, seg = _tipo_bien(t)
     if not tipo:
@@ -277,7 +329,7 @@ def scrape(http, cfg, limite: int | None = None) -> list[dict]:
 
     filas, nuevas = [], 0
     for k, pub in pubs.items():
-        if k not in cache and _CALENDARIO.search(pub["titulo"]):
+        if k not in cache and _CALENDARIO.search(pub["titulo"]) and not _RADICADO.search(pub["titulo"]):
             cache[k] = None
         if k not in cache:
             try:

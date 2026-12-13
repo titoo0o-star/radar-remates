@@ -73,7 +73,7 @@ Se descartan, en todas las fuentes, garajes, parqueaderos, cuartos útiles y kio
 ## Estructura
 
 ```
-scrapers/   una fuente por archivo (sae, cisa, davivienda, bancolombia, aval, rama, judiciales, bbva, contraloria, elmartillo, agrario); todas devuelven el mismo esquema
+scrapers/   una fuente por archivo (sae, cisa, davivienda, bancolombia, aval, rama, judiciales, bbva, contraloria, elmartillo, agrario, dian); todas devuelven el mismo esquema
 mercado/    anuncios de mercado (fincaraiz, tu360) y cálculo de medianas
 common/     HTTP con pausas, normalización, esquema, ubicación (Nominatim)
 run_all.py  corre fuentes, valida, quita duplicados por matrícula, ubica, calcula márgenes

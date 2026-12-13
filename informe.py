@@ -61,6 +61,8 @@ def ajuste_ficha(f: dict, ficha: dict, zona: float | None) -> tuple[float, list[
     if mz:
         p -= 0.15; contra.append(f"zona difícil ({mz.group(0)})")
     est = ficha.get("estrato")
+    if est is not None and not 1 <= est <= 6:
+        est = ficha["estrato"] = None   # "estrato 7" en Metrocuadrado = uso comercial
     if est is not None:
         if est <= 2:
             p -= 0.10; contra.append(f"estrato {est}")

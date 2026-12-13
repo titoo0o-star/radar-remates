@@ -20,6 +20,7 @@ BASE = "https://www.metrocuadrado.com"
 API = BASE + "/metroferias/api/core/rest-search/search"
 FERIA = "inmuebles-aval"
 POR_PAGINA = 50
+STATS = BASE + "/metroferias/api/fair-stats/" + FERIA
 
 _DIR = re.compile(
     r"((?:Avenida|Av\.?|Calle|Cl\.?|Carrera|Cra\.?|Kr\.?|Transversal|Tv\.?|Diagonal|Dg\.?|Autopista|"
@@ -125,6 +126,15 @@ def scrape(http, cfg, limite: int | None = None) -> list[dict]:
                 if limite and len(filas) >= limite:
                     return filas
         desde += POR_PAGINA
+    if not total:
+        # El buscador a veces responde vacío aunque la feria tenga inmuebles: es una falla del
+        # portal, no un inventario vacío. Se levanta error para que run_all conserve la corrida
+        # anterior en vez de marcar todo como "salido".
+        try:
+            publicados = http.get(STATS).json().get("totalProperties") or 0
+        except Exception:
+            publicados = None
+        raise RuntimeError(f"el buscador de la feria devolvió 0 inmuebles (el portal anuncia {publicados})")
     log.info("Aval Inmobiliario: %s inmuebles en el portal, %d apartamentos y locales en el alcance",
              total, len(filas))
     return filas

@@ -4,7 +4,7 @@ Remates de bienes embargados en cobro coactivo. El portal es una app Angular que
 registro, entra como "invitado": manda al API unas credenciales de invitado ya cifradas
 (las mismas para todo el público) y recibe un token. Con ese token:
     GET /remate-virtual/api/v1/revautos/list/count          -> número de autos de remate
-    GET /remate-virtual/api/v1/revautos/list/{desde}/{n}     -> autos con sus bienes
+    GET /remate-virtual/api/v1/revautos/list/{pagina}/{n}    -> autos con sus bienes (página desde 0)
 Cada auto trae la base de licitación (70% del avalúo, es la postura mínima), el avalúo, la
 fecha de la audiencia y los bienes (tipo, municipio, dirección, matrícula, % de propiedad).
 
@@ -91,8 +91,10 @@ def scrape(http, cfg, limite: int | None = None) -> list[dict]:
     h = {"Authorization": "Bearer " + tok}
     total = int(http.get(API + "/v1/revautos/list/count", headers=h).json())
     filas, n_autos = [], 0
-    for desde in range(0, total, POR_PAGINA):
-        autos = http.get(f"{API}/v1/revautos/list/{desde}/{POR_PAGINA}", headers=h).json()
+    # La ruta es list/{página}/{tamaño}: la página empieza en 0 y una página vacía responde 204
+    for pagina in range(0, -(-total // POR_PAGINA)):
+        r = http.get(f"{API}/v1/revautos/list/{pagina}/{POR_PAGINA}", headers=h)
+        autos = r.json() if r.content else []
         for a in autos or []:
             n_autos += 1
             filas += _filas(a)

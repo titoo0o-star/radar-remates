@@ -35,6 +35,12 @@ fuentes: [sae, bancolombia, cisa, davivienda, aval, contraloria, elmartillo, agr
 #   bbva (sitio propio): www.bbva.com.co bloquea las peticiones desde la nube; scrapers/bbva.py usa
 #         los remates judiciales con BBVA como acreedor publicados en rematesjudiciales.click.
 
+# --- Inmuebles vendidos o descartados a mano ---
+# El portal a veces sigue mostrando un inmueble que ya se vendió. Los ids de esta lista no salen
+# en el mapa ni en el informe aunque la fuente los siga publicando. Formato: id: "motivo (fecha)".
+excluir:
+  "aval:24710-M7259424": "Grupo Aval confirmó que ya se vendió (2026-12-28)"
+
 # --- Alcance geográfico ---
 # Cada área metropolitana: departamento(s) válidos y municipios que la componen.
 # El primer municipio es la ciudad núcleo. `ciudad` en el dataset es el municipio.

@@ -21,7 +21,7 @@ log = logging.getLogger("davivienda")
 BASE = "https://bienesalalcancedetodos.davivienda.com"
 POR_PAGINA = 90
 _NO_INMUEBLE = re.compile(r"vehiculo|maquinaria|casas de descanso", re.I)
-_BARRIO = re.compile(r"\bBARRIO\s+(.+?)(?:\s{2,}|$)", re.I)
+_BARRIO = re.compile(r"\bBARRIO\s+(.+?)(?=\s{2,}|\s+ESTRATO\b|\s+UBICACI[OÓ]N\b|$)", re.I)
 
 
 def _astro(v):

@@ -1,5 +1,5 @@
 # Actualización automática de los datos y de la app, sin escribir en el repositorio.
-#  - Cada lunes: corre todas las fuentes (run_all.py), marca nuevos y salidos y publica la app
+#  - Cada día: corre todas las fuentes (run_all.py), marca nuevos y salidos y publica la app
 #    en GitHub Pages con los datos frescos.
 #  - El día 1 de cada mes (o si no hay anuncios de mercado en la caché): también actualiza la
 #    referencia de mercado (Fincaraíz, Tu360, Metrocuadrado), que tarda ~90 minutos.
@@ -10,7 +10,9 @@ name: Actualizar datos
 
 on:
   schedule:
-    - cron: "17 10 * * 1"   # lunes 05:17 hora de Colombia
+    # Respaldo por si la corrida diaria que lanza Claude (workflow_dispatch, ~5:10 a. m.) no llega:
+    # GitHub suele arrancar los cron con horas de retraso, por eso no es el disparador principal.
+    - cron: "17 14 * * *"   # todos los días, 09:17 hora de Colombia
     - cron: "43 8 1 * *"    # día 1 de cada mes, 03:43 hora de Colombia (con mercado)
   workflow_dispatch:
     inputs:
@@ -21,6 +23,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 
@@ -29,7 +32,29 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # El cron diario es solo un respaldo: si en las últimas 12 horas ya hubo una corrida exitosa
+  # (la que lanza Claude cada madrugada), no se repite, para no borrar las marcas de "nuevo".
+  verificar:
+    runs-on: ubuntu-latest
+    outputs:
+      correr: ${{ steps.v.outputs.correr }}
+    steps:
+      - id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          correr=true
+          if [ "${{ github.event.schedule }}" = "17 14 * * *" ]; then
+            desde=$(date -u -d '12 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+            n=$(gh api "repos/${{ github.repository }}/actions/workflows/actualizar.yml/runs?status=success&created=>$desde" --jq '.total_count')
+            [ "$n" -gt 0 ] && correr=false
+          fi
+          echo "correr=$correr" >> "$GITHUB_OUTPUT"
+          echo "correr=$correr"
+
   actualizar:
+    needs: verificar
+    if: needs.verificar.outputs.correr == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 330
     environment:
@@ -64,8 +89,8 @@ jobs:
           key: datos-${{ github.run_id }}
           restore-keys: datos-
 
-      # Fuentes que bloquean a los servidores de GitHub (Davivienda) se corren cada domingo en
-      # la noche desde un entorno de Claude y se publican en la rama datos-externos. run_all.py
+      # Fuentes que bloquean a los servidores de GitHub (Davivienda, a veces la Rama) se corren cada
+      # madrugada desde un entorno de Claude y se publican en la rama datos-externos. run_all.py
       # las usa solo si la fuente falla o llega vacía aquí y el respaldo tiene ≤ 10 días.
       - name: Respaldos externos
         run: |

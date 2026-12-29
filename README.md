@@ -25,22 +25,29 @@ python run_all.py --fuentes sae --limite 20 --prueba
 
 ## Actualización automática
 
-`.github/workflows/actualizar.yml` corre cada lunes (5:17 a. m. hora de Colombia) todas las
-fuentes, marca los inmuebles **nuevos** (aparecieron en la última semana) y los **salidos**
-(`data/salidos.json`, vendidos o retirados) y publica la app. El día 1 de cada mes también
-actualiza la referencia de mercado. No escribe en el repositorio: el estado entre semanas queda
-en la caché de GitHub Actions y los datos de cada corrida como artefacto descargable (90 días).
-Se puede lanzar a mano en *Actions → Actualizar datos → Run workflow*.
+`.github/workflows/actualizar.yml` corre todos los días todas las fuentes, marca los inmuebles
+**nuevos** (aparecieron desde la corrida anterior) y los **salidos** (`data/salidos.json`,
+vendidos o retirados) y publica la app. El día 1 de cada mes también actualiza la referencia de
+mercado. No escribe en el repositorio: el estado entre corridas queda en la caché de GitHub
+Actions y los datos de cada corrida como artefacto descargable (90 días). Se puede lanzar a mano
+en *Actions → Actualizar datos → Run workflow*.
 
-Davivienda bloquea a los servidores de GitHub (403). Por eso una tarea programada de Claude
-corre cada domingo en la noche, desde un entorno donde sí responde,
+La corrida diaria la lanza una tarea programada de Claude cada madrugada (~5:10 a. m. hora de
+Colombia), porque GitHub arranca los cron con horas de retraso. El cron de las 9:17 a. m. es solo
+un respaldo: no corre si ya hubo una corrida exitosa en las últimas 12 horas.
+
+Davivienda (y a veces la Rama Judicial) bloquea a los servidores de GitHub (403). Por eso, antes
+de lanzar la corrida, la misma tarea de Claude corre desde un entorno donde sí responden
 
 ```bash
-python run_all.py --fuentes davivienda,bancolombia --exportar data/externos
+python run_all.py --fuentes davivienda,bancolombia,rama --exportar data/externos
 ```
 
-y publica el resultado en la rama `datos-externos`. La actualización del lunes usa esos
-archivos solo si la fuente falla o llega vacía desde GitHub y el respaldo tiene ≤ 10 días.
+y publica el resultado en la rama `datos-externos`. La corrida usa esos archivos solo si la
+fuente falla o llega vacía desde GitHub y el respaldo tiene ≤ 10 días.
+
+Los inmuebles que el portal sigue mostrando pero ya se vendieron van en `excluir` de
+`config.yaml`.
 
 ## App
 

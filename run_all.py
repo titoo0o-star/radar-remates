@@ -277,6 +277,12 @@ def main():
         else:
             validas.append(r)
 
+    excluir = cfg.get("excluir") or {}
+    if excluir:
+        antes = len(validas)
+        validas = [r for r in validas if r["id"] not in excluir]
+        if antes != len(validas):
+            log.info("Excluidos a mano (config.yaml → excluir): %d", antes - len(validas))
     validas = quitar_duplicados(validas)
     ubicar(validas, cfg)
     aplicar(validas, cargar_mercado(), cfg, cargar_anuncios())

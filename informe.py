@@ -106,7 +106,10 @@ def cargar(origen: str | None) -> list[dict]:
         req = Request(URL_DATOS, headers={"User-Agent": "Mozilla/5.0 radar-remates"})
         with urlopen(req, timeout=60) as r:
             datos = json.load(r)
-    return datos if isinstance(datos, list) else datos.get("inmuebles", [])
+    filas = datos if isinstance(datos, list) else datos.get("inmuebles", [])
+    from common.config import load_config
+    excluir = load_config().get("excluir") or {}
+    return [f for f in filas if f.get("id") not in excluir]
 
 
 def puntaje(f: dict, hoy: date) -> tuple[float | None, list[str]]:
